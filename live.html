@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>noel.js · 把你的名字写进圣诞树</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; min-height: 100vh; overflow-x: hidden; color: #f5ecff;
+    font-family: "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    background:
+      radial-gradient(1100px 760px at 50% 112%, rgba(117,47,206,.30), transparent 62%),
+      radial-gradient(800px 600px at 86% -8%, rgba(255,85,205,.13), transparent 58%),
+      radial-gradient(700px 700px at 4% 18%, rgba(91,55,180,.16), transparent 60%),
+      #04010a;
+  }
+  body.watching { overflow: hidden; }
+
+  /* ---------- entry screen ---------- */
+  .entry {
+    position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center;
+    padding: 24px; overflow: auto;
+    opacity: 1; visibility: visible;
+    transition: opacity .55s ease, transform .85s cubic-bezier(.22,.61,.36,1), filter .55s ease, visibility 0s 0s;
+  }
+  body.watching .entry {
+    opacity: 0; visibility: hidden; transform: scale(1.035); filter: blur(10px); pointer-events: none;
+    transition: opacity .6s ease, transform .9s cubic-bezier(.22,.61,.36,1), filter .6s ease, visibility 0s .6s;
+  }
+  #stars { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
+  .entry-inner {
+    position: relative; z-index: 1; width: min(760px, 100%); padding: clamp(28px, 4vw, 48px);
+    text-align: center; border-radius: 28px;
+    background: linear-gradient(160deg, rgba(24,10,42,.80), rgba(7,3,15,.72));
+    border: 1px solid rgba(255,150,235,.20);
+    box-shadow: 0 0 100px rgba(155,80,255,.16), inset 0 1px 0 rgba(255,255,255,.06);
+    backdrop-filter: blur(18px);
+  }
+  .brand {
+    display: inline-flex; align-items: center; gap: 9px; padding: 8px 14px; border-radius: 999px;
+    border: 1px solid rgba(255,150,235,.22); background: rgba(255,150,235,.06);
+    font: 600 16px/1 "Cascadia Mono", "Consolas", "Courier New", monospace; color: #ffd4f4;
+  }
+  .brand i { display: block; width: 8px; height: 8px; border-radius: 50%; background: #ff4fc9; box-shadow: 0 0 14px #ff4fc9; }
+  .eyebrow { margin-top: 24px; font-size: 12px; letter-spacing: .35em; color: #ff9fe4; }
+  h1 {
+    margin: 18px 0 14px; font-family: "Songti SC", "STSong", "SimSun", serif; font-weight: 600;
+    font-size: clamp(32px, 4.8vw, 58px); line-height: 1.24; letter-spacing: 1px;
+    color: #fff7ff; text-shadow: 0 0 40px rgba(255,120,230,.18);
+  }
+  h1 em {
+    font-style: normal;
+    background: linear-gradient(120deg, #ffd6f7, #ff8ee4 45%, #b88cff);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .lede { margin: 0 auto; max-width: 560px; color: #c6b3e3; font-size: 14.5px; line-height: 1.9; }
+  .name-form { margin-top: 26px; }
+  .form-row { display: flex; gap: 10px; align-items: stretch; }
+  .field { position: relative; flex: 1; }
+  .field input {
+    width: 100%; height: 100%; padding: 17px 62px 17px 19px; border-radius: 14px;
+    border: 1px solid rgba(255,150,235,.25); outline: none; background: rgba(8,4,18,.72);
+    color: #fff3ff; font: inherit; font-size: 17px;
+    transition: border-color .25s, box-shadow .25s, background .25s;
+  }
+  .field input::placeholder { color: #917aa9; }
+  .field input:focus {
+    border-color: rgba(255,140,230,.7); background: rgba(10,5,22,.88);
+    box-shadow: 0 0 0 4px rgba(255,130,225,.12), 0 0 36px rgba(200,110,255,.22);
+  }
+  .count { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font: 12px/1 Consolas, monospace; color: #8872a3; pointer-events: none; }
+  .confirm {
+    cursor: pointer; border: 1px solid rgba(255,255,255,.35); padding: 0 24px; border-radius: 14px;
+    font: 700 16px/1 "Microsoft YaHei", sans-serif; color: #190b25; white-space: nowrap;
+    background: linear-gradient(135deg, #ffb4f0, #c79bff);
+    box-shadow: 0 10px 30px rgba(255,120,220,.22);
+    transition: transform .25s, filter .25s;
+  }
+  .confirm:hover { filter: brightness(1.06); transform: translateY(-1px); }
+  .confirm:active { transform: translateY(0) scale(.99); }
+  .confirm:focus-visible, .example:focus-visible, .ctl:focus-visible, .gate button:focus-visible { outline: 2px solid #ffc6f1; outline-offset: 2px; }
+  .error { min-height: 22px; margin-top: 8px; text-align: left; color: #ff9bd1; font-size: 12.5px; line-height: 1.6; }
+  .examples { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 7px; margin-top: 2px; color: #8f7aa9; font-size: 12.5px; }
+  .examples button {
+    cursor: pointer; font: inherit; font-size: 12px; color: #e8d6ff; padding: 5px 11px; border-radius: 999px;
+    background: rgba(255,255,255,.035); border: 1px solid rgba(255,150,235,.18);
+  }
+  .examples button:hover { background: rgba(255,150,235,.12); }
+  .features { display: flex; justify-content: center; flex-wrap: wrap; gap: 7px; margin-top: 24px; }
+  .feature {
+    font-size: 11.5px; color: #a992c7; padding: 6px 10px; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.025);
+  }
+  .footnote { margin-top: 18px; color: #725d8f; font-size: 11.5px; line-height: 1.6; }
+
+  /* ---------- stage / personalized video ---------- */
+  .stage {
+    position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+    background: #000; opacity: 0; pointer-events: none; transition: opacity 1s ease;
+  }
+  body.watching .stage { opacity: 1; pointer-events: auto; }
+  .screen {
+    position: relative; width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9;
+    background: #000; overflow: hidden;
+  }
+  #anim, #fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #anim { border: 0; background: #000; pointer-events: none; }
+  #fx { pointer-events: none; }
+  .controls {
+    position: absolute; left: 50%; bottom: 18px; z-index: 5; transform: translateX(-50%) translateY(8px);
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 999px;
+    background: rgba(6,3,14,.58); border: 1px solid rgba(255,150,235,.22);
+    backdrop-filter: blur(12px); opacity: 0; pointer-events: none;
+    transition: opacity .28s ease, transform .28s ease;
+  }
+  .screen:hover .controls, .screen.show-controls .controls, body.ended .controls { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+  .ctl {
+    display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%;
+    cursor: pointer; color: #f5e8ff; background: rgba(255,255,255,.05);
+    border: 1px solid rgba(255,150,235,.2); font: 16px/1 "Microsoft YaHei", sans-serif;
+  }
+  .ctl.wide { width: auto; padding: 0 15px; border-radius: 999px; font-size: 13px; }
+  .ctl:hover { background: rgba(255,150,235,.15); }
+  .play-gate {
+    position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center;
+    background: rgba(0,0,0,.36);
+  }
+  .play-gate[hidden] { display: none; }
+  .play-gate button {
+    cursor: pointer; border: none; border-radius: 999px; padding: 16px 26px;
+    font: 700 18px/1 "Microsoft YaHei", sans-serif; color: #160a21;
+    background: linear-gradient(135deg, #ffb4f0, #c79bff);
+    box-shadow: 0 0 40px rgba(255,120,220,.35);
+  }
+
+  /* ---------- transition flash ---------- */
+  .veil {
+    position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: 0; mix-blend-mode: screen;
+    background: radial-gradient(circle at 50% 55%, rgba(255,240,255,1) 0%, rgba(255,170,240,.9) 12%, rgba(180,100,255,.45) 27%, rgba(80,30,140,0) 55%);
+  }
+  .veil.go { animation: veilFlash .95s ease-out both; }
+  @keyframes veilFlash {
+    0% { opacity: 0; transform: scale(.8); }
+    22% { opacity: .95; }
+    100% { opacity: 0; transform: scale(1.35); }
+  }
+
+  @media (max-width: 620px) {
+    .entry { padding: 16px; }
+    .entry-inner { padding: 28px 20px; border-radius: 22px; }
+    .form-row { flex-direction: column; }
+    .confirm { padding: 16px 22px; }
+    .field input { padding: 15px 58px 15px 16px; font-size: 16px; }
+    .controls { bottom: 10px; gap: 6px; padding: 6px 8px; }
+    .ctl { width: 34px; height: 34px; font-size: 14px; }
+    .ctl.wide { padding: 0 12px; font-size: 12px; }
+  }
+  @media (max-height: 700px) and (min-width: 621px) {
+    .entry { align-items: flex-start; padding-top: 28px; }
+    .eyebrow { margin-top: 16px; }
+    h1 { margin: 12px 0 10px; font-size: 42px; }
+    .features { margin-top: 16px; }
+  }
+</style>
+</head>
+<body>
+  <section class="entry" id="entry">
+    <canvas id="stars" aria-hidden="true"></canvas>
+    <main class="entry-inner">
+      <div class="brand"><i></i>noel.js</div>
+      <div class="eyebrow">✦ MERRY CHRISTMAS ✦</div>
+      <h1>把你的名字<br><em>写进圣诞树</em></h1>
+      <p class="lede">输入名字或名字简写，点亮一棵专属的粒子圣诞树。<br>你的字符会化作星尘，在树旁环绕旋转。</p>
+      <form class="name-form" id="name-form" novalidate>
+        <div class="form-row">
+          <div class="field">
+            <input id="name-input" name="name" type="text" maxlength="16" placeholder="输入名字 / 名字简写" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="name-error">
+            <span class="count" id="char-count">0/16</span>
+          </div>
+          <button class="confirm" id="confirm-btn" type="submit">确定 · 点亮圣诞树 <span aria-hidden="true">✦</span></button>
+        </div>
+        <div class="error" id="name-error" role="alert"></div>
+      </form>
+      <div class="examples">试试：
+        <button type="button" class="example" data-name="LXY">LXY</button>
+        <button type="button" class="example" data-name="林小语">林小语</button>
+        <button type="button" class="example" data-name="Noel">Noel</button>
+      </div>
+      <div class="features">
+        <span class="feature">斜上方 3D 礼盒</span>
+        <span class="feature">9,120 粒子圣诞树</span>
+        <span class="feature">专属名字粒子环绕</span>
+        <span class="feature">原创圣诞配乐</span>
+      </div>
+      <div class="footnote">点击确定后直接转场播放 10 秒专属动画 · 实时粒子渲染 · 名字会以粒子形式在树旁旋转环绕</div>
+    </main>
+  </section>
+
+  <section class="stage" id="stage" aria-hidden="true">
+    <div class="screen" id="screen">
+      <iframe id="anim" src="animation.html?capture=1" title="粒子圣诞树动画" scrolling="no" aria-hidden="true"></iframe>
+      <audio id="audio" src="music-live.m4a" preload="auto" hidden></audio>
+      <canvas id="fx" width="1920" height="1080" aria-hidden="true"></canvas>
+      <div class="controls" id="controls">
+        <button class="ctl" id="toggle-btn" type="button" title="播放 / 暂停" aria-label="播放或暂停">⏸</button>
+        <button class="ctl" id="mute-btn" type="button" title="静音 / 恢复声音" aria-label="静音或恢复声音">🔊</button>
+        <button class="ctl wide" id="change-btn" type="button" title="换一个名字">换个名字</button>
+        <button class="ctl" id="fullscreen-btn" type="button" title="全屏 / 退出全屏" aria-label="全屏或退出全屏">⛶</button>
+      </div>
+      <div class="play-gate" id="play-gate" hidden>
+        <button id="gate-play" type="button">▶ 点击播放</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="veil" id="veil" aria-hidden="true"></div>
+  <script src="live.js" defer></script>
+</body>
+</html>
