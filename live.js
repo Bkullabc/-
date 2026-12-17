@@ -449,10 +449,6 @@
       audio.dataset.blobUrl = url;
       audio.src = url;
       audio.load();
-      audioReady = true;
-      resourcesMayBeReady();
-      updatePlayButton();
-      updateMuteButton();
     }).catch(function () {
       audioAttempts++;
       if (audioAttempts < 3) {
@@ -674,6 +670,14 @@
   });
   audio.addEventListener('playing', function () { hideGate(); updatePlayButton(); });
   audio.addEventListener('pause', function () { updatePlayButton(); });
+  audio.addEventListener('loadeddata', function () {
+    if (!audioReady) {
+      audioReady = true;
+      resourcesMayBeReady();
+      updatePlayButton();
+      updateMuteButton();
+    }
+  });
   audio.addEventListener('ended', function () {
     endedAt = performance.now();
     body.classList.add('ended');
