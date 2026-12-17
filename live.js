@@ -30,6 +30,7 @@
   var gate = document.getElementById('play-gate');
   var gatePlay = document.getElementById('gate-play');
   var veil = document.getElementById('veil');
+  var prep = document.getElementById('prep');
 
   var MAX_CHARS = 16;
   var VIDEO_FPS = 30;
@@ -38,6 +39,10 @@
   var composing = false;
   var controlsTimer = 0;
   var lastAnimT = -1;
+  var animReady = false;
+  var audioReady = false;
+  var resourcesReady = false;
+  var audioAttempts = 0;
 
   /* ============================================================
      entry page: drifting starfield
@@ -417,7 +422,54 @@
     try { win.renderAt(t); } catch (e) {}
   }
 
+  function setPrepMessage(msg) {
+    if (prep) prep.textContent = msg || '';
+  }
+
+  function resourcesMayBeReady() {
+    if (resourcesReady || !animReady || !audioReady) return;
+    resourcesReady = true;
+    if (confirmBtn) confirmBtn.disabled = false;
+    if (prep) {
+      prep.textContent = '';
+      prep.style.display = 'none';
+    }
+  }
+
+  // Fetch the complete soundtrack before enabling the button. This keeps
+  // playback perfectly smooth: the audio is already in memory when it starts.
+  function loadAudio() {
+    if (audioAttempts >= 3) return;
+    fetch('music-live.m4a', { cache: 'force-cache' }).then(function (resp) {
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      return resp.blob();
+    }).then(function (blob) {
+      if (audio.dataset.blobUrl) URL.revokeObjectURL(audio.dataset.blobUrl);
+      var url = URL.createObjectURL(blob);
+      audio.dataset.blobUrl = url;
+      audio.src = url;
+      audio.load();
+      audioReady = true;
+      resourcesMayBeReady();
+      updatePlayButton();
+      updateMuteButton();
+    }).catch(function () {
+      audioAttempts++;
+      if (audioAttempts < 3) {
+        setPrepMessage('网络较慢，正在重新加载配乐…');
+        setTimeout(loadAudio, 1500);
+      } else {
+        setPrepMessage('配乐加载失败，请刷新页面重试。');
+      }
+    });
+  }
+
   (function liveLoop(now) {
+    if (!animReady && anim && anim.contentWindow && anim.contentWindow.__ready) {
+      animReady = true;
+      renderAnimation(0);
+      resourcesMayBeReady();
+    }
     var watching = body.classList.contains('watching');
     var t;
     if (endedAt !== null) {
@@ -585,6 +637,10 @@
 
   nameForm.addEventListener('submit', function (e) {
     e.preventDefault();
+    if (!resourcesReady) {
+      showError('配乐与动画还在准备中，请稍候再试。');
+      return;
+    }
     startWithName();
   });
 
@@ -678,6 +734,12 @@
   updateMuteButton();
   updatePlayButton();
   nameInput.focus();
+  if (confirmBtn) confirmBtn.disabled = true;
+  setPrepMessage('正在准备配乐与动画…');
+  setTimeout(function () {
+    if (!resourcesReady && audioAttempts < 3) setPrepMessage('网络较慢，正在准备配乐与动画…');
+  }, 8000);
+  loadAudio();
   window.addEventListener('load', function () {
     // some browsers reflow fonts after first paint; not required for the system fonts used here
   });

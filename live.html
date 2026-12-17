@@ -82,8 +82,10 @@
   }
   .confirm:hover { filter: brightness(1.06); transform: translateY(-1px); }
   .confirm:active { transform: translateY(0) scale(.99); }
+  .confirm[disabled], .confirm[disabled]:hover { opacity: .55; cursor: wait; transform: none; filter: none; }
   .confirm:focus-visible, .example:focus-visible, .ctl:focus-visible, .gate button:focus-visible { outline: 2px solid #ffc6f1; outline-offset: 2px; }
   .error { min-height: 22px; margin-top: 8px; text-align: left; color: #ff9bd1; font-size: 12.5px; line-height: 1.6; }
+  .prep { min-height: 18px; margin-top: 0; text-align: left; color: #9d86b8; font-size: 12px; line-height: 1.6; }
   .examples { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 7px; margin-top: 2px; color: #8f7aa9; font-size: 12.5px; }
   .examples button {
     cursor: pointer; font: inherit; font-size: 12px; color: #e8d6ff; padding: 5px 11px; border-radius: 999px;
@@ -181,9 +183,10 @@
             <input id="name-input" name="name" type="text" maxlength="16" placeholder="输入名字 / 名字简写" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="name-error">
             <span class="count" id="char-count">0/16</span>
           </div>
-          <button class="confirm" id="confirm-btn" type="submit">确定 · 点亮圣诞树 <span aria-hidden="true">✦</span></button>
+          <button class="confirm" id="confirm-btn" type="submit" disabled>确定 · 点亮圣诞树 <span aria-hidden="true">✦</span></button>
         </div>
         <div class="error" id="name-error" role="alert"></div>
+        <div class="prep" id="prep" role="status">正在准备配乐与动画…</div>
       </form>
       <div class="examples">试试：
         <button type="button" class="example" data-name="LXY">LXY</button>
@@ -203,7 +206,7 @@
   <section class="stage" id="stage" aria-hidden="true">
     <div class="screen" id="screen">
       <iframe id="anim" src="animation.html?capture=1" title="粒子圣诞树动画" scrolling="no" aria-hidden="true"></iframe>
-      <audio id="audio" src="music-live.m4a" preload="auto" hidden></audio>
+      <audio id="audio" preload="none" hidden></audio>
       <canvas id="fx" width="1920" height="1080" aria-hidden="true"></canvas>
       <div class="controls" id="controls">
         <button class="ctl" id="toggle-btn" type="button" title="播放 / 暂停" aria-label="播放或暂停">⏸</button>
