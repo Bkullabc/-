@@ -107,8 +107,8 @@
     position: relative; width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9;
     background: #000; overflow: hidden;
   }
-  #video, #fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  #video { object-fit: contain; background: #000; pointer-events: none; }
+  #anim, #fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #anim { border: 0; background: #000; pointer-events: none; }
   #fx { pointer-events: none; }
   .controls {
     position: absolute; left: 50%; bottom: 18px; z-index: 5; transform: translateX(-50%) translateY(8px);
@@ -196,15 +196,14 @@
         <span class="feature">专属名字粒子环绕</span>
         <span class="feature">原创圣诞配乐</span>
       </div>
-      <div class="footnote">点击确定后直接转场播放 10 秒专属动画 · 名字会以粒子形式在树旁旋转环绕</div>
+      <div class="footnote">点击确定后直接转场播放 10 秒专属动画 · 实时粒子渲染 · 名字会以粒子形式在树旁旋转环绕</div>
     </main>
   </section>
 
   <section class="stage" id="stage" aria-hidden="true">
     <div class="screen" id="screen">
-      <video id="video" playsinline preload="auto" poster="poster.jpg">
-        <source src="noel-tree-public.mp4" type="video/mp4">
-      </video>
+      <iframe id="anim" src="animation.html?capture=1" title="粒子圣诞树动画" scrolling="no" aria-hidden="true"></iframe>
+      <audio id="audio" src="music-live.m4a" preload="auto" hidden></audio>
       <canvas id="fx" width="1920" height="1080" aria-hidden="true"></canvas>
       <div class="controls" id="controls">
         <button class="ctl" id="toggle-btn" type="button" title="播放 / 暂停" aria-label="播放或暂停">⏸</button>
@@ -219,6 +218,6 @@
   </section>
 
   <div class="veil" id="veil" aria-hidden="true"></div>
-  <script src="experience.js" defer></script>
+  <script src="live.js" defer></script>
 </body>
 </html>
